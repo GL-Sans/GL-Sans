@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 
 import { adessoISO } from '@/lib/date';
+import { TIMER_FERMO, type StatoTimer } from '@/lib/timer';
 import { uuid } from '@/lib/uuid';
 
 import { db } from './client';
@@ -30,6 +31,8 @@ export type Impostazioni = {
   orarioRiepilogo: string;
   notificaPersoneSera: boolean;
   orarioSerale: string;
+  /** Timer di studio in corso (sopravvive a background e chiusura). */
+  timerStudio: StatoTimer;
   /** Ordine e visibilità dei widget della Home. */
   widgetDashboard: { id: string; visibile: boolean }[];
   bloccoMinuti: number;
@@ -51,6 +54,7 @@ export const PREDEFINITE: Impostazioni = {
   orarioRiepilogo: '07:30',
   notificaPersoneSera: false,
   orarioSerale: '20:30',
+  timerStudio: TIMER_FERMO,
   widgetDashboard: [],
   bloccoMinuti: 5,
 };

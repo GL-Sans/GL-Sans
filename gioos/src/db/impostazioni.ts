@@ -1,0 +1,100 @@
+import { eq } from 'drizzle-orm';
+import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+
+import { adessoISO } from '@/lib/date';
+import { uuid } from '@/lib/uuid';
+
+import { db } from './client';
+import { settings } from './schema';
+
+export type PreferenzaTema = 'scuro' | 'chiaro' | 'sistema';
+
+/** Tutte le impostazioni dell'app con il loro tipo e valore predefinito. */
+export type Impostazioni = {
+  tema: PreferenzaTema;
+  /** Percentuale imponibile della provvigione Folletto (78 = 78%). */
+  follettoImponibilePct: number;
+  /** Aliquota della ritenuta d'acconto Folletto (23 = 23%). */
+  follettoRitenutaPct: number;
+  obiettivoAllenamentiSettimanali: number;
+  calendariVisibili: string[] | null;
+  calendarioPredefinito: string | null;
+  coloriCalendari: Record<string, string>;
+  unisciDuplicatiCalendario: boolean;
+  ultimoBackup: string | null;
+  cartellaBackup: string | null;
+  bloccoAttivo: boolean;
+  bloccoMinuti: number;
+};
+
+export const PREDEFINITE: Impostazioni = {
+  tema: 'scuro',
+  follettoImponibilePct: 78,
+  follettoRitenutaPct: 23,
+  obiettivoAllenamentiSettimanali: 3,
+  calendariVisibili: null,
+  calendarioPredefinito: null,
+  coloriCalendari: {},
+  unisciDuplicatiCalendario: true,
+  ultimoBackup: null,
+  cartellaBackup: null,
+  bloccoAttivo: false,
+  bloccoMinuti: 5,
+};
+
+export type ChiaveImpostazione = keyof Impostazioni;
+
+function decodifica<K extends ChiaveImpostazione>(
+  chiave: K,
+  grezzo: string | undefined,
+): Impostazioni[K] {
+  if (grezzo === undefined) return PREDEFINITE[chiave];
+  try {
+    return JSON.parse(grezzo) as Impostazioni[K];
+  } catch {
+    return PREDEFINITE[chiave];
+  }
+}
+
+export async function leggiImpostazione<K extends ChiaveImpostazione>(
+  chiave: K,
+): Promise<Impostazioni[K]> {
+  const righe = await db.select().from(settings).where(eq(settings.chiave, chiave)).limit(1);
+  const riga = righe[0];
+  return decodifica(chiave, riga && riga.deletedAt === null ? riga.valore : undefined);
+}
+
+export async function salvaImpostazione<K extends ChiaveImpostazione>(
+  chiave: K,
+  valore: Impostazioni[K],
+): Promise<void> {
+  const adesso = adessoISO();
+  const testo = JSON.stringify(valore);
+  await db
+    .insert(settings)
+    .values({ id: uuid(), chiave, valore: testo, createdAt: adesso, updatedAt: adesso })
+    .onConflictDoUpdate({
+      target: settings.chiave,
+      set: { valore: testo, updatedAt: adesso, deletedAt: null },
+    });
+}
+
+/** Hook reattivo con stato di caricamento: `pronto` è false finché la prima lettura non è finita. */
+export function useImpostazioneStato<K extends ChiaveImpostazione>(
+  chiave: K,
+): { valore: Impostazioni[K]; pronto: boolean } {
+  const { data, updatedAt, error } = useLiveQuery(
+    db.select().from(settings).where(eq(settings.chiave, chiave)).limit(1),
+    [chiave],
+  );
+  const riga = data[0];
+  return {
+    valore: decodifica(chiave, riga && riga.deletedAt === null ? riga.valore : undefined),
+    pronto: updatedAt !== undefined || error !== undefined,
+  };
+}
+
+/** Hook reattivo: restituisce il valore corrente e si aggiorna quando cambia. */
+export function useImpostazione<K extends ChiaveImpostazione>(chiave: K): Impostazioni[K] {
+  return useImpostazioneStato(chiave).valore;
+}

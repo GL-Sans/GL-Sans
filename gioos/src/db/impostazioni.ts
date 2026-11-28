@@ -33,6 +33,9 @@ export type Impostazioni = {
   orarioSerale: string;
   /** Timer di studio in corso (sopravvive a background e chiusura). */
   timerStudio: StatoTimer;
+  categorieEntrata: string[];
+  categorieUscita: string[];
+  conti: string[];
   /** Ordine e visibilità dei widget della Home. */
   widgetDashboard: { id: string; visibile: boolean }[];
   bloccoMinuti: number;
@@ -55,6 +58,20 @@ export const PREDEFINITE: Impostazioni = {
   notificaPersoneSera: false,
   orarioSerale: '20:30',
   timerStudio: TIMER_FERMO,
+  categorieEntrata: ['Stipendio', 'Provvigioni', 'Rimborsi', 'Regali', 'Altro'],
+  categorieUscita: [
+    'Spesa',
+    'Casa',
+    'Bollette',
+    'Trasporti',
+    'Ristoranti',
+    'Svago',
+    'Salute',
+    'Studio',
+    'Abbigliamento',
+    'Altro',
+  ],
+  conti: ['Conto corrente', 'Carta', 'Contanti'],
   widgetDashboard: [],
   bloccoMinuti: 5,
 };

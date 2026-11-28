@@ -25,3 +25,5 @@ export { EditorChecklist, SpuntaVoce, type VoceLista } from './EditorChecklist';
 export { EditorTag, normalizzaTag } from './EditorTag';
 export { Markdown } from './Markdown';
 export { GraficoBarre, GraficoLinee, Statistica, type Punto } from './Grafico';
+export { ListaEditabile } from './ListaEditabile';
+export { PulsantiContatto } from './PulsantiContatto';

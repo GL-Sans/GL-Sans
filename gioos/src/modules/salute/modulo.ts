@@ -3,6 +3,7 @@ import { Dumbbell, HeartPulse } from 'lucide-react-native';
 import { INFO_AREE } from '@/lib/aree';
 
 import type { DefinizioneModulo } from '../tipi';
+import { WidgetAllenamento } from './WidgetAllenamento';
 
 export const moduloSalute: DefinizioneModulo = {
   id: 'salute',
@@ -13,8 +14,9 @@ export const moduloSalute: DefinizioneModulo = {
   area: 'salute',
   sezione: 'schede',
   rotta: '/salute',
-  pronto: false,
+  pronto: true,
   azioniRapide: [
     { id: 'allenamento', etichetta: 'Allenamento', icona: Dumbbell, rotta: '/salute/allenamento' },
   ],
+  widget: [{ id: 'allenamento', nome: 'Allenamento', componente: WidgetAllenamento }],
 };

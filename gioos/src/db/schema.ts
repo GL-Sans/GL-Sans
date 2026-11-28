@@ -177,6 +177,10 @@ export const hirewaveItems = sqliteTable(
     data: text('data'),
     valore: real('valore'),
     note: text('note').notNull().default(''),
+    /** Per i to-do: completato. */
+    fatto: bool('fatto').notNull().default(false),
+    /** Per i contatti: telefono o email. */
+    contatto: text('contatto').notNull().default(''),
   },
   (t) => [
     index('hirewave_tipo_idx').on(t.tipo),

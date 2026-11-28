@@ -22,3 +22,5 @@ export { Interruttore } from './Interruttore';
 export { TimePicker } from './TimePicker';
 export { Chip, SceltaChip } from './Chip';
 export { EditorChecklist, SpuntaVoce, type VoceLista } from './EditorChecklist';
+export { EditorTag, normalizzaTag } from './EditorTag';
+export { Markdown } from './Markdown';

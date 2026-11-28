@@ -1,6 +1,7 @@
 import { addDatabaseChangeListener } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
 
+import { eliminaDallArchivio } from '@/lib/archivio';
 import { adessoISO } from '@/lib/date';
 
 import { sqlite } from './client';
@@ -62,17 +63,29 @@ export async function ripristina(tabella: NomeTabella, id: string): Promise<void
 }
 
 export async function eliminaDefinitivamente(tabella: NomeTabella, id: string): Promise<void> {
+  const file =
+    tabella === 'documents'
+      ? await sqlite.getAllAsync<{ percorsoFile: string }>(
+          'SELECT percorsoFile FROM documents WHERE id = ? AND deletedAt IS NOT NULL',
+          [id],
+        )
+      : [];
   await sqlite.runAsync(`DELETE FROM ${tabella} WHERE id = ? AND deletedAt IS NOT NULL`, [id]);
+  for (const f of file) eliminaDallArchivio(f.percorsoFile);
 }
 
 export async function svuotaCestino(): Promise<number> {
   let totale = 0;
+  const file = await sqlite.getAllAsync<{ percorsoFile: string }>(
+    'SELECT percorsoFile FROM documents WHERE deletedAt IS NOT NULL',
+  );
   await sqlite.withTransactionAsync(async () => {
     for (const tabella of NOMI_TABELLE) {
       const r = await sqlite.runAsync(`DELETE FROM ${tabella} WHERE deletedAt IS NOT NULL`);
       totale += r.changes;
     }
   });
+  for (const f of file) eliminaDallArchivio(f.percorsoFile);
   return totale;
 }
 

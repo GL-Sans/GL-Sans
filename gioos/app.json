@@ -74,7 +74,8 @@
           "backgroundColor": "#0B0F17"
         }
       ],
-      "./plugins/firma-release"
+      "./plugins/firma-release",
+      "expo-asset"
     ]
   }
 }

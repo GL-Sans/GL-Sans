@@ -25,6 +25,13 @@ export type Impostazioni = {
   ultimoBackup: string | null;
   cartellaBackup: string | null;
   bloccoAttivo: boolean;
+  riepilogoMattutino: boolean;
+  /** "HH:mm" */
+  orarioRiepilogo: string;
+  notificaPersoneSera: boolean;
+  orarioSerale: string;
+  /** Ordine e visibilità dei widget della Home. */
+  widgetDashboard: { id: string; visibile: boolean }[];
   bloccoMinuti: number;
 };
 
@@ -40,6 +47,11 @@ export const PREDEFINITE: Impostazioni = {
   ultimoBackup: null,
   cartellaBackup: null,
   bloccoAttivo: false,
+  riepilogoMattutino: false,
+  orarioRiepilogo: '07:30',
+  notificaPersoneSera: false,
+  orarioSerale: '20:30',
+  widgetDashboard: [],
   bloccoMinuti: 5,
 };
 

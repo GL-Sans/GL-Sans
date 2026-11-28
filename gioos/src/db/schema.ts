@@ -65,12 +65,15 @@ export const tasks = sqliteTable(
     ...campiComuni(),
     titolo: text('titolo').notNull(),
     area: text('area').$type<Area>().notNull(),
+    /** "YYYY-MM-DD" oppure "YYYY-MM-DDTHH:mm" (ora locale). */
     scadenza: text('scadenza'),
     priorita: text('priorita').$type<PrioritaTask>().notNull().default('media'),
     stato: text('stato').$type<StatoTask>().notNull().default('da_fare'),
     checklist: json<VoceChecklist[]>('checklist').notNull().default([]),
     note: text('note').notNull().default(''),
     completatoIl: text('completatoIl'),
+    /** true se l'utente vuole una notifica alla scadenza. */
+    notifica: bool('notifica').notNull().default(false),
     notificaId: text('notificaId'),
     goalId: text('goalId'),
   },

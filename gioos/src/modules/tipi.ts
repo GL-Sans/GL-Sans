@@ -1,6 +1,8 @@
 import type { LucideIcon } from 'lucide-react-native';
+import type { ComponentType } from 'react';
 
 import type { Area } from '@/db/schema';
+import type { NotificaPianificata } from '@/lib/notifiche';
 
 /** Una scadenza di un modulo, mostrata in sola lettura nel calendario dell'app. */
 export type Scadenza = {
@@ -25,6 +27,19 @@ export type AzioneRapida = {
   rotta: string;
 };
 
+/** Widget mostrato nella Home. */
+export type WidgetDashboard = {
+  id: string;
+  nome: string;
+  componente: ComponentType;
+};
+
+/** Restituisce le notifiche locali da pianificare per questo modulo. */
+export type ProgrammatoreNotifiche = () => Promise<NotificaPianificata[]>;
+
+/** Frammento del riepilogo mattutino per il giorno dato (es. "2 task"), o null. */
+export type ContributoRiepilogo = (giorno: Date) => Promise<string | null>;
+
 export type SezioneModulo = 'tab' | 'schede' | 'altro';
 
 export type DefinizioneModulo = {
@@ -41,4 +56,16 @@ export type DefinizioneModulo = {
   pronto: boolean;
   azioniRapide?: AzioneRapida[];
   fornitoreScadenze?: FornitoreScadenze;
+  programmatoreNotifiche?: ProgrammatoreNotifiche;
+  contributoRiepilogo?: ContributoRiepilogo;
+  widget?: WidgetDashboard[];
+  /** Ricerca globale: restituisce i risultati del modulo per il testo dato. */
+  cerca?: (testo: string) => Promise<RisultatoRicerca[]>;
+};
+
+export type RisultatoRicerca = {
+  chiave: string;
+  titolo: string;
+  sottotitolo: string;
+  rotta: string;
 };

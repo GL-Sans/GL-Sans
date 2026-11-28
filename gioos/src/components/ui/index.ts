@@ -20,3 +20,5 @@ export { DatePicker } from './DatePicker';
 export { GrigliaMese, giorniGrigliaMese } from './GrigliaMese';
 export { Interruttore } from './Interruttore';
 export { TimePicker } from './TimePicker';
+export { Chip, SceltaChip } from './Chip';
+export { EditorChecklist, SpuntaVoce, type VoceLista } from './EditorChecklist';

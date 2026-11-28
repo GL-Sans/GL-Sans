@@ -8,7 +8,16 @@ import { moduloHirewave } from './lavoro/hirewave/modulo';
 import { moduloNote } from './note/modulo';
 import { moduloSalute } from './salute/modulo';
 import { moduloStudio } from './studio/modulo';
-import type { AzioneRapida, DefinizioneModulo, Scadenza, SezioneModulo } from './tipi';
+import type { NotificaPianificata } from '@/lib/notifiche';
+
+import type {
+  AzioneRapida,
+  DefinizioneModulo,
+  RisultatoRicerca,
+  Scadenza,
+  SezioneModulo,
+  WidgetDashboard,
+} from './tipi';
 import { moduloAbitudini } from './vita/abitudini/modulo';
 import { moduloFinanze } from './vita/finanze/modulo';
 import { moduloObiettivi } from './vita/obiettivi/modulo';
@@ -78,4 +87,45 @@ export async function raccogliScadenze(da: Date, a: Date): Promise<Scadenza[]> {
   return risultati
     .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
     .sort((x, y) => x.data.localeCompare(y.data));
+}
+
+/** Notifiche locali di tutti i moduli pronti (per la riprogrammazione completa). */
+export async function raccogliNotifiche(): Promise<NotificaPianificata[]> {
+  const risultati = await Promise.allSettled(
+    MODULI.filter((m) => m.pronto && m.programmatoreNotifiche).map((m) =>
+      m.programmatoreNotifiche ? m.programmatoreNotifiche() : Promise.resolve([]),
+    ),
+  );
+  return risultati.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+}
+
+/** Frammenti del riepilogo mattutino di tutti i moduli, nell'ordine del registro. */
+export async function raccogliRiepilogo(giorno: Date): Promise<string[]> {
+  const risultati = await Promise.allSettled(
+    MODULI.filter((m) => m.pronto && m.contributoRiepilogo).map((m) =>
+      m.contributoRiepilogo ? m.contributoRiepilogo(giorno) : Promise.resolve(null),
+    ),
+  );
+  return risultati.flatMap((r) => (r.status === 'fulfilled' && r.value ? [r.value] : []));
+}
+
+/** Widget disponibili per la Home (solo dei moduli pronti). */
+export function widgetDisponibili(): WidgetDashboard[] {
+  return MODULI.filter((m) => m.pronto).flatMap((m) => m.widget ?? []);
+}
+
+/** Ricerca su tutti i moduli pronti. */
+export async function cercaOvunque(
+  testo: string,
+): Promise<{ modulo: DefinizioneModulo; risultati: RisultatoRicerca[] }[]> {
+  const moduli = MODULI.filter((m) => m.pronto && m.cerca);
+  const risultati = await Promise.allSettled(
+    moduli.map((m) => (m.cerca ? m.cerca(testo) : Promise.resolve([]))),
+  );
+  return moduli
+    .map((modulo, i) => {
+      const r = risultati[i];
+      return { modulo, risultati: r && r.status === 'fulfilled' ? r.value : [] };
+    })
+    .filter((g) => g.risultati.length > 0);
 }

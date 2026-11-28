@@ -8,6 +8,7 @@
     "date-fns": "^4.4.0",
     "drizzle-orm": "^0.45.4",
     "expo": "~58.1.0",
+    "expo-asset": "~58.0.21",
     "expo-calendar": "~58.0.8",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
@@ -75,10 +76,13 @@
       "/android/"
     ],
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|nativewind|react-native-css-interop|drizzle-orm|@noble/.*|date-fns|lucide-react-native)"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|nativewind|react-native-css-interop|drizzle-orm|@noble/.*|date-fns|lucide-react-native|standard-navigation)"
     ],
     "moduleNameMapper": {
       "^lucide-react-native$": "<rootDir>/node_modules/lucide-react-native/dist/cjs/lucide-react-native.js"
-    }
+    },
+    "setupFiles": [
+      "<rootDir>/jest.setup.ts"
+    ]
   }
 }

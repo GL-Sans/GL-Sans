@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Database,
   FlaskConical,
+  LayoutDashboard,
   Info,
   ShieldCheck,
   Trash2,
@@ -32,6 +33,8 @@ import { SCHEMA_VERSION } from '@/db/migrations/migrations';
 import type { NomeTabella } from '@/db/schema';
 import { formatNumero, parseNumero } from '@/lib/valuta';
 import { useTema } from '@/theme/TemaProvider';
+
+import { SezioneNotifiche } from './SezioneNotifiche';
 
 type ChiaveNumerica = Extract<
   ChiaveImpostazione,
@@ -139,6 +142,20 @@ export default function SchermataImpostazioni() {
           «Sistema» segue il tema scuro o chiaro impostato su Android.
         </Text>
       </Sezione>
+
+      <Sezione titolo="Home">
+        <GruppoRighe>
+          <Riga
+            titolo="Widget della Home"
+            sottotitolo="Ordine e visibilità"
+            icona={LayoutDashboard}
+            onPress={() => router.push('/impostazioni/home')}
+            ultima
+          />
+        </GruppoRighe>
+      </Sezione>
+
+      <SezioneNotifiche />
 
       <Sezione titolo="Calendario">
         <GruppoRighe>

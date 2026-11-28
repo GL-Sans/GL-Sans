@@ -1,7 +1,7 @@
 import '../global.css';
 
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -12,6 +12,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ConfermaProvider } from '@/components/ui/ConfirmDialog';
 import { ToastProvider } from '@/components/ui/Toast';
 import { db } from '@/db/client';
+import { ascoltaToccoNotifiche, configuraNotifiche } from '@/lib/notifiche';
+import { useAlRitornoInPrimoPiano } from '@/modules/calendario/stato';
+import { riprogrammaNotifiche } from '@/modules/notifiche-app';
 import migrations from '@/db/migrations/migrations';
 import { TemaProvider, useTema } from '@/theme/TemaProvider';
 
@@ -52,6 +55,13 @@ function Navigazione() {
   useEffect(() => {
     if (pronto) SplashScreen.hideAsync().catch(() => undefined);
   }, [pronto]);
+
+  // Notifiche: canale, riprogrammazione (copre riavvio del telefono e aggiornamenti) e tocco.
+  useEffect(() => {
+    void configuraNotifiche().then(riprogrammaNotifiche);
+    return ascoltaToccoNotifiche((url) => router.push(url));
+  }, []);
+  useAlRitornoInPrimoPiano(() => void riprogrammaNotifiche());
 
   const temaNavigazione = useMemo<Theme>(() => {
     const base = scuro ? DarkTheme : DefaultTheme;

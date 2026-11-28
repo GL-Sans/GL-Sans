@@ -1,0 +1,1 @@
+ALTER TABLE `tasks` ADD `notifica` integer DEFAULT false NOT NULL;

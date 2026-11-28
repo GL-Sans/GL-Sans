@@ -1,4 +1,6 @@
 import { router } from 'expo-router';
+import { Search } from 'lucide-react-native';
+import { View } from 'react-native';
 
 import { Badge } from '@/components/ui/Badge';
 import { GruppoRighe, Riga } from '@/components/ui/Riga';
@@ -12,6 +14,11 @@ export default function SchermataAltro() {
 
   return (
     <Schermata titolo="Altro">
+      <View className="mb-4">
+        <GruppoRighe>
+          <Riga titolo="Cerca ovunque" sottotitolo="Task, note, persone, documenti, eventi…" icona={Search} onPress={() => router.push('/cerca')} ultima />
+        </GruppoRighe>
+      </View>
       <GruppoRighe>
         {moduli.map((m, i) => (
           <Riga

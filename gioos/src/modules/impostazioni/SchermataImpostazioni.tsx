@@ -4,6 +4,7 @@ import {
   CalendarDays,
   Database,
   FlaskConical,
+  HardDriveDownload,
   LayoutDashboard,
   Info,
   ShieldCheck,
@@ -35,6 +36,7 @@ import { formatNumero, parseNumero } from '@/lib/valuta';
 import { useTema } from '@/theme/TemaProvider';
 
 import { SezioneNotifiche } from './SezioneNotifiche';
+import { SezioneSicurezza } from './SezioneSicurezza';
 
 type ChiaveNumerica = Extract<
   ChiaveImpostazione,
@@ -195,8 +197,17 @@ export default function SchermataImpostazioni() {
         />
       </Sezione>
 
+      <SezioneSicurezza />
+
       <Sezione titolo="Dati">
         <GruppoRighe>
+          <Riga
+            titolo="Backup e ripristino"
+            sottotitolo="Esporta, backup automatico, importa"
+            icona={HardDriveDownload}
+            coloreIcona={colori.successo}
+            onPress={() => router.push('/impostazioni/backup')}
+          />
           <Riga
             titolo="Cestino"
             sottotitolo="Ripristina o elimina definitivamente"

@@ -25,6 +25,8 @@ export type Impostazioni = {
   unisciDuplicatiCalendario: boolean;
   ultimoBackup: string | null;
   cartellaBackup: string | null;
+  /** Errore dell'ultimo backup automatico (null se andato a buon fine). */
+  erroreBackupAutomatico: string | null;
   bloccoAttivo: boolean;
   riepilogoMattutino: boolean;
   /** "HH:mm" */
@@ -52,6 +54,7 @@ export const PREDEFINITE: Impostazioni = {
   unisciDuplicatiCalendario: true,
   ultimoBackup: null,
   cartellaBackup: null,
+  erroreBackupAutomatico: null,
   bloccoAttivo: false,
   riepilogoMattutino: false,
   orarioRiepilogo: '07:30',

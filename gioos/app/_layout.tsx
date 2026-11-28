@@ -9,11 +9,13 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { BloccoProvider } from '@/components/Blocco';
 import { ConfermaProvider } from '@/components/ui/ConfirmDialog';
 import { ToastProvider } from '@/components/ui/Toast';
 import { db } from '@/db/client';
 import { ascoltaToccoNotifiche, configuraNotifiche } from '@/lib/notifiche';
 import { useAlRitornoInPrimoPiano } from '@/modules/calendario/stato';
+import { backupAutomaticoSeServe } from '@/modules/impostazioni/backup/servizio';
 import { riprogrammaNotifiche } from '@/modules/notifiche-app';
 import migrations from '@/db/migrations/migrations';
 import { TemaProvider, useTema } from '@/theme/TemaProvider';
@@ -59,6 +61,7 @@ function Navigazione() {
   // Notifiche: canale, riprogrammazione (copre riavvio del telefono e aggiornamenti) e tocco.
   useEffect(() => {
     void configuraNotifiche().then(riprogrammaNotifiche);
+    void backupAutomaticoSeServe();
     return ascoltaToccoNotifiche((url) => router.push(url));
   }, []);
   useAlRitornoInPrimoPiano(() => void riprogrammaNotifiche());
@@ -86,25 +89,27 @@ function Navigazione() {
     <ThemeProvider value={temaNavigazione}>
       <StatusBar style={scuro ? 'light' : 'dark'} />
       <ToastProvider>
-        <ConfermaProvider>
-          <Stack
-            screenOptions={{
-              headerShadowVisible: false,
-              headerTitleStyle: { fontWeight: '700' },
-              contentStyle: { backgroundColor: colori.sfondo },
-              animation: 'slide_from_right',
-            }}
-          >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="impostazioni/index" options={{ title: 'Impostazioni' }} />
-            <Stack.Screen name="impostazioni/cestino" options={{ title: 'Cestino' }} />
-            <Stack.Screen name="impostazioni/calendari" options={{ title: 'Calendari' }} />
-            <Stack.Screen
-              name="calendario/evento"
-              options={{ title: 'Evento', presentation: 'modal' }}
-            />
-          </Stack>
-        </ConfermaProvider>
+        <BloccoProvider>
+          <ConfermaProvider>
+            <Stack
+              screenOptions={{
+                headerShadowVisible: false,
+                headerTitleStyle: { fontWeight: '700' },
+                contentStyle: { backgroundColor: colori.sfondo },
+                animation: 'slide_from_right',
+              }}
+            >
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="impostazioni/index" options={{ title: 'Impostazioni' }} />
+              <Stack.Screen name="impostazioni/cestino" options={{ title: 'Cestino' }} />
+              <Stack.Screen name="impostazioni/calendari" options={{ title: 'Calendari' }} />
+              <Stack.Screen
+                name="calendario/evento"
+                options={{ title: 'Evento', presentation: 'modal' }}
+              />
+            </Stack>
+          </ConfermaProvider>
+        </BloccoProvider>
       </ToastProvider>
     </ThemeProvider>
   );

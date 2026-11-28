@@ -1,6 +1,13 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Database, FlaskConical, Info, ShieldCheck, Trash2 } from 'lucide-react-native';
+import {
+  CalendarDays,
+  Database,
+  FlaskConical,
+  Info,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
@@ -131,6 +138,18 @@ export default function SchermataImpostazioni() {
         <Text className="mt-2 px-1 text-sm text-tenue">
           «Sistema» segue il tema scuro o chiaro impostato su Android.
         </Text>
+      </Sezione>
+
+      <Sezione titolo="Calendario">
+        <GruppoRighe>
+          <Riga
+            titolo="Calendari del telefono"
+            sottotitolo="Visibilità, colori, calendario predefinito e duplicati"
+            icona={CalendarDays}
+            onPress={() => router.push('/impostazioni/calendari')}
+            ultima
+          />
+        </GruppoRighe>
       </Sezione>
 
       <Sezione titolo="Lavoro · Folletto">

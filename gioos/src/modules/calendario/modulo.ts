@@ -10,7 +10,7 @@ export const moduloCalendario: DefinizioneModulo = {
   colore: '#6366F1',
   sezione: 'tab',
   rotta: '/calendario',
-  pronto: false,
+  pronto: true,
   azioniRapide: [
     { id: 'evento', etichetta: 'Evento', icona: CalendarPlus, rotta: '/calendario/evento' },
   ],

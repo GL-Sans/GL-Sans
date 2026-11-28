@@ -17,7 +17,8 @@ export type Impostazioni = {
   /** Aliquota della ritenuta d'acconto Folletto (23 = 23%). */
   follettoRitenutaPct: number;
   obiettivoAllenamentiSettimanali: number;
-  calendariVisibili: string[] | null;
+  /** Id dei calendari del telefono nascosti nell'app (i nuovi calendari sono visibili). */
+  calendariNascosti: string[];
   calendarioPredefinito: string | null;
   coloriCalendari: Record<string, string>;
   unisciDuplicatiCalendario: boolean;
@@ -32,7 +33,7 @@ export const PREDEFINITE: Impostazioni = {
   follettoImponibilePct: 78,
   follettoRitenutaPct: 23,
   obiettivoAllenamentiSettimanali: 3,
-  calendariVisibili: null,
+  calendariNascosti: [],
   calendarioPredefinito: null,
   coloriCalendari: {},
   unisciDuplicatiCalendario: true,

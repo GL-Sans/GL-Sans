@@ -88,6 +88,11 @@ function Navigazione() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="impostazioni/index" options={{ title: 'Impostazioni' }} />
             <Stack.Screen name="impostazioni/cestino" options={{ title: 'Cestino' }} />
+            <Stack.Screen name="impostazioni/calendari" options={{ title: 'Calendari' }} />
+            <Stack.Screen
+              name="calendario/evento"
+              options={{ title: 'Evento', presentation: 'modal' }}
+            />
           </Stack>
         </ConfermaProvider>
       </ToastProvider>

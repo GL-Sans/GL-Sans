@@ -114,7 +114,8 @@ export function useCalendariDevice(attivo: boolean) {
     if (!attivo) return;
     leggiCalendari()
       .then((c) => {
-        setGrezzi(c);
+        // Nuovo stato solo se l'elenco è davvero cambiato (niente render inutili).
+        setGrezzi((prima) => (JSON.stringify(prima) === JSON.stringify(c) ? prima : c));
         setErrore(null);
       })
       .catch((e: unknown) => setErrore(e instanceof Error ? e.message : String(e)))
@@ -207,11 +208,15 @@ export function useElementiCalendario(da: Date, a: Date, filtroAccount: string |
   const aMs = a.getTime();
   const visibili = useMemo(() => calendari.filter((c) => c.visibile), [calendari]);
   const chiaveVisibili = visibili.map((c) => c.id).join(',');
+  const chiaveModificabili = calendari
+    .filter((c) => c.modificabile)
+    .map((c) => c.id)
+    .join(',');
 
   const carica = useCallback(() => {
     const inizio = new Date(daMs);
     const fine = new Date(aMs);
-    const modificabili = new Set(calendari.filter((c) => c.modificabile).map((c) => c.id));
+    const modificabili = new Set(chiaveModificabili.split(',').filter(Boolean));
     return Promise.all([
       concesso && chiaveVisibili
         ? leggiEventi(chiaveVisibili.split(','), inizio, fine)
@@ -221,13 +226,14 @@ export function useElementiCalendario(da: Date, a: Date, filtroAccount: string |
       .then(([ev, sc]) => {
         const unite = deduplicaEventi(ev, modificabili, unisci);
         for (const e of unite) cacheEventi.set(e.chiave, e);
-        setEventi(unite);
-        setScadenze(sc);
+        // Aggiorna solo se qualcosa è cambiato: evita il "flash" a ogni ricarica.
+        setEventi((prima) => (JSON.stringify(prima) === JSON.stringify(unite) ? prima : unite));
+        setScadenze((prima) => (JSON.stringify(prima) === JSON.stringify(sc) ? prima : sc));
         setErrore(null);
       })
       .catch((e: unknown) => setErrore(e instanceof Error ? e.message : String(e)))
       .finally(() => setCaricamento(false));
-  }, [daMs, aMs, concesso, chiaveVisibili, unisci, calendari]);
+  }, [daMs, aMs, concesso, chiaveVisibili, chiaveModificabili, unisci]);
 
   useEffect(() => {
     void carica();

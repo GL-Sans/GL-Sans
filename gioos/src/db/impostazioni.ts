@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
+import { useMemo } from 'react';
 
 import { adessoISO } from '@/lib/date';
 import { TIMER_FERMO, type StatoTimer } from '@/lib/timer';
@@ -125,10 +126,11 @@ export function useImpostazioneStato<K extends ChiaveImpostazione>(
     [chiave],
   );
   const riga = data[0];
-  return {
-    valore: decodifica(chiave, riga && riga.deletedAt === null ? riga.valore : undefined),
-    pronto: updatedAt !== undefined || error !== undefined,
-  };
+  const grezzo = riga && riga.deletedAt === null ? riga.valore : undefined;
+  // Decodifica solo quando il testo salvato cambia: così liste e oggetti restano lo stesso
+  // riferimento tra un render e l'altro (evita ricaricamenti a catena negli hook che li usano).
+  const valore = useMemo(() => decodifica(chiave, grezzo), [chiave, grezzo]);
+  return { valore, pronto: updatedAt !== undefined || error !== undefined };
 }
 
 /** Hook reattivo: restituisce il valore corrente e si aggiorna quando cambia. */

@@ -2,7 +2,7 @@
   "expo": {
     "name": "GioOS",
     "slug": "gioos",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "scheme": "gioos",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,7 +11,7 @@
     "primaryColor": "#6366F1",
     "android": {
       "package": "com.giorgio.gioos",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#0B0F17",
         "foregroundImage": "./assets/android-icon-foreground.png",

@@ -73,7 +73,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#0B0F17"
         }
-      ]
+      ],
+      "./plugins/firma-release"
     ]
   }
 }

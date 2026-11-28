@@ -32,7 +32,9 @@ describe('migrazioni del database', () => {
       const colonne = (db.prepare(`PRAGMA table_info(${nome})`).all() as { name: string }[]).map(
         (c) => c.name,
       );
-      expect(colonne).toEqual(expect.arrayContaining(['id', 'createdAt', 'updatedAt', 'deletedAt']));
+      expect(colonne).toEqual(
+        expect.arrayContaining(['id', 'createdAt', 'updatedAt', 'deletedAt']),
+      );
       const configurate = getTableConfig(tabella).columns.map((c) => c.name);
       expect(colonne.sort()).toEqual([...configurate].sort());
     }
@@ -53,7 +55,9 @@ describe('migrazioni del database', () => {
     const db = databaseMigrato();
     db.prepare(`INSERT INTO habit_logs (id, habitId, data) VALUES ('1', 'h', '2026-11-28')`).run();
     expect(() =>
-      db.prepare(`INSERT INTO habit_logs (id, habitId, data) VALUES ('2', 'h', '2026-11-28')`).run(),
+      db
+        .prepare(`INSERT INTO habit_logs (id, habitId, data) VALUES ('2', 'h', '2026-11-28')`)
+        .run(),
     ).toThrow(/UNIQUE/);
   });
 

@@ -69,17 +69,15 @@ export async function caricaDatiDemo(): Promise<void> {
       },
     ]);
 
-    await tx
-      .insert(notes)
-      .values([
-        {
-          id: uuid(),
-          titolo: 'Idee weekend',
-          corpo: '- Trekking\n- Cena con amici',
-          tag: ['svago'],
-          fissata: true,
-        },
-      ]);
+    await tx.insert(notes).values([
+      {
+        id: uuid(),
+        titolo: 'Idee weekend',
+        corpo: '- Trekking\n- Cena con amici',
+        tag: ['svago'],
+        fissata: true,
+      },
+    ]);
 
     const clienteId = uuid();
     await tx
@@ -111,19 +109,17 @@ export async function caricaDatiDemo(): Promise<void> {
       .values([
         { id: uuid(), examId, materia: 'Diritto amministrativo', data: g(-1), durataMinuti: 90 },
       ]);
-    await tx
-      .insert(quizResults)
-      .values([
-        {
-          id: uuid(),
-          examId,
-          materia: 'Logica',
-          data: g(-2),
-          corrette: 34,
-          totale: 40,
-          durataMinuti: 30,
-        },
-      ]);
+    await tx.insert(quizResults).values([
+      {
+        id: uuid(),
+        examId,
+        materia: 'Logica',
+        data: g(-2),
+        corrette: 34,
+        totale: 40,
+        durataMinuti: 30,
+      },
+    ]);
 
     await tx.insert(workouts).values([
       {
@@ -144,19 +140,17 @@ export async function caricaDatiDemo(): Promise<void> {
         sensazione: 3,
       },
     ]);
-    await tx
-      .insert(physicalTests)
-      .values([
-        {
-          id: uuid(),
-          nome: 'Trazioni',
-          data: g(-10),
-          valore: 12,
-          unita: 'rip',
-          obiettivo: 15,
-          miglioreAlto: true,
-        },
-      ]);
+    await tx.insert(physicalTests).values([
+      {
+        id: uuid(),
+        nome: 'Trazioni',
+        data: g(-10),
+        valore: 12,
+        unita: 'rip',
+        obiettivo: 15,
+        miglioreAlto: true,
+      },
+    ]);
     await tx
       .insert(meals)
       .values([

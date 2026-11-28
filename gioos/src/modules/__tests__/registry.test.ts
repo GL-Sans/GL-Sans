@@ -15,7 +15,11 @@ describe('registro dei moduli', () => {
   });
 
   it('la sezione Altro contiene Note, Documenti e Impostazioni', () => {
-    expect(moduliPerSezione('altro').map((m) => m.id)).toEqual(['note', 'documenti', 'impostazioni']);
+    expect(moduliPerSezione('altro').map((m) => m.id)).toEqual([
+      'note',
+      'documenti',
+      'impostazioni',
+    ]);
   });
 
   it('le azioni rapide seguono l’ordine previsto', () => {

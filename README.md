@@ -12,9 +12,23 @@ MetaTrader 5 + FinTelEA  ──(ogni 3 min, report)──▶  Cloudflare Worker 
 
 | Cartella | Contenuto |
 |---|---|
-| `mt5/FinTelEA.mq5` | Expert Advisor: segnali swing (4 ore + giornaliero) e tecnici (1 ora, 10 controlli), apertura ordini con stop e TP3 già sul server del broker, 40% al TP1 con stop a pareggio, 40% al TP2 con stop sul TP1, limiti di rischio, filtro notizie, report verso la dashboard |
+| `mt5/FinTelEA.mq5` | Expert Advisor 2.0: operazione contraria dopo un picco di prezzo e volumi (vedi *La strategia*), stop e obiettivo già sul server del broker, filtri notizie dal calendario MT5, limiti di rischio per conti piccoli, report verso la dashboard |
 | `dashboard/index.html` | Dashboard in italiano: capitale, timeline delle operazioni (vinte/perse/aperte), costi (commissioni, swap), leva e margine, limiti di perdita, posizioni aperte, scadenziario (notizie, triplo swap, chiusure, scadenze delle operazioni), report mensile, per strumento e per categoria |
 | `dashboard/worker.js` | Servizio Cloudflare che riceve il report dall'EA e lo mostra alla dashboard (protetto da due chiavi) |
+
+## La strategia (versione 2.0)
+
+1. **Picco:** una candela a 1 ora ampia 2,5–5 volte la media delle ore precedenti, con corpo pieno e volumi almeno 1,5 volte la media.
+2. **Niente "corsa":** se il picco supera 5 volte la media il prezzo spesso non torna indietro, quindi l'EA non entra.
+3. **Conferma:** l'ora successiva non deve superare l'estremo del picco.
+4. **Entrata contraria**, obiettivo al 38% del picco, stop oltre l'estremo del picco, chiusura comunque dopo 6 ore.
+5. **Notizie (solo dal vivo):** niente ordini nei 30 minuti prima di una notizia ad alto impatto, chiusura delle posizioni 10 minuti prima; niente operazioni contrarie dopo decisioni sui tassi o conferenze delle banche centrali (per 3 ore) né dopo sorprese oltre il 50% rispetto alle attese.
+
+X.com non è usato: leggere i post dai programmi oggi è a pagamento, e leggere il sito senza permesso viola le sue regole. Al suo posto, l'EA riconosce le notizie improvvise dai picchi anomali di prezzo e volumi.
+
+**Prova sul passato** (EURUSD 1 ora, aprile 2017 – febbraio 2018, costo 1,2 pip): 36 operazioni, 67% vincenti, +3,6R, profit factor 1,50. Con 100 € e 0,01 lotti: stop medio 24 pip (circa 2 €, al massimo 5,18 €), da 100 € a 105,71 € in 10 mesi, minimo toccato 97,31 €. **È un campione piccolo su una sola coppia**: va confermato sul conto demo.
+
+Il trend following è stato provato e scartato: sulle 7 coppie principali dal 1999 al 2026 ha perso 55R, e dal 2018 163R. Sul solo forex non funziona più dal 2009.
 
 ## 1. Installare l'EA (5 minuti)
 
@@ -27,7 +41,7 @@ MetaTrader 5 + FinTelEA  ──(ogni 3 min, report)──▶  Cloudflare Worker 
 5. Apri un grafico qualsiasi (es. EURUSD H1) e trascina sopra **FinTelEA**. Nella scheda *Parametri di input* inserisci indirizzo e chiave di scrittura che trovi in `CHIAVI-PRIVATE.txt`.
 6. Controlla i nomi degli strumenti: devono essere identici a quelli del tuo *Market Watch* (es. su alcuni conti Pepperstone l'oro è `XAUUSD`, su altri `XAUUSD.a`). Gli strumenti non trovati appaiono con ⚠ nella dashboard.
 
-**Sul conto reale l'EA non opera** finché non metti *Consenti il trading sul conto REALE = true*. Prima usalo sul demo.
+**Sul conto reale l'EA non opera** finché non metti *Consenti il trading sul conto REALE = true*. Prima usalo sul demo, con lo stesso capitale che userai dal vivo (100 €).
 
 ## 2. La dashboard
 
@@ -35,9 +49,9 @@ Apri il link in `CHIAVI-PRIVATE.txt` sul telefono (una volta sola: la chiave res
 
 ## 3. Percorso consigliato prima dei soldi veri
 
-1. **Strategy Tester** (Ctrl+R): EA FinTelEA, simbolo EURUSD o XAUUSD, *Ogni tick basato su tick reali*, almeno 2 anni. Il numero che conta: profit factor sopra 1,3 e ribasso massimo sotto il 15%. Nel tester il filtro notizie è spento (il calendario non è disponibile nel passato).
-2. **Conto demo Pepperstone** per almeno 4–8 settimane, con la dashboard collegata.
-3. **Conto reale** solo se i risultati sul demo confermano il test, con rischio 0,25–0,5% per operazione.
+1. **Strategy Tester** (Ctrl+R): EA FinTelEA, simbolo EURUSD, grafico H1, *Ogni tick basato su tick reali*, deposito 100 €, almeno 2 anni. Nel tester i filtri notizie sono spenti (il calendario MT5 non funziona nel passato), quindi provi solo la regola del picco.
+2. **Conto demo Pepperstone** con 100 € per 4–8 settimane: è l'unico modo per provare anche i filtri notizie. Nella dashboard le operazioni sono divise tra *picco* e *picco con notizia*, così vedi quale funziona meglio.
+3. **Conto reale da 100 €** solo se il demo conferma il test.
 
 ## 4. Farlo girare 24 ore su 24
 
@@ -52,13 +66,15 @@ Stop e TP3 sono sul server del broker: se il PC si spegne le operazioni restano 
 
 | Parametro | Predefinito | Significato |
 |---|---|---|
-| Rischio per operazione | 0,5% | quanto perdi se viene preso lo stop |
-| Margine massimo per operazione | 10% | limite all'uso della leva |
-| Massimo per categoria / totale | 2 / 6 | evita di caricarsi su un solo mercato |
-| Perdita giornaliera / settimanale | 3% / 6% | superata, chiude tutto e si ferma |
-| Spread massimo | 0,15 × ATR | niente ordini con spread anomalo |
-| Minuti prima della chiusura | 30 | niente nuovi ordini a mercato che chiude |
-| Profilo | prudente | prudente / equilibrato / dinamico |
+| Lotti fissi | 0,01 | il minimo; con 0 l'EA calcola i lotti dal rischio % |
+| Rischio massimo per operazione | 6% | se lo stop costerebbe di più, non entra |
+| Operazioni aperte al massimo | 2 | con 100 € ogni operazione su EURUSD impegna circa 33 € di margine |
+| Perdita giornaliera / settimanale | 10% / 20% | superata, chiude tutto e si ferma |
+| Capitale minimo | 50 € | sotto, chiude tutto e smette di operare |
+| Picco: ampiezza | 2,5–5 volte la media | oltre 5 è una "corsa" e non entra |
+| Volumi del picco | 1,5 volte la media | |
+| Obiettivo / durata massima | 38% del picco / 6 ore | |
+| Solo picchi con notizia | no | sì = solo dopo notizie ad alto impatto |
 
 La leva la decide il broker (ESMA: forex principali 1:30, oro 1:20, indici 1:20, altre materie prime 1:10, azioni 1:5, cripto 1:2); l'EA calcola la dimensione in base al rischio, non alla leva massima.
 

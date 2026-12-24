@@ -142,7 +142,7 @@ function trades(d) {
   return Object.values(byPos).filter(p => p.open).map(p => {
     p.net = p.profit + p.commission + p.swap + p.fee;
     p.closed = !openIds.has(p.id) && p.outVol >= p.inVol - 1e-9;
-    p.type = /tec/i.test(p.comment || '') ? 'tecnico' : /swing/i.test(p.comment || '') ? 'swing' : (p.ea ? 'EA' : 'manuale');
+    p.type = /FT news/i.test(p.comment || '') ? 'picco con notizia' : /FT picco/i.test(p.comment || '') ? 'picco' : /FT (tec|swing)/i.test(p.comment || '') ? 'vecchia strategia' : (p.ea ? 'EA' : 'manuale');
     return p;
   }).sort((a, b) => a.open - b.open);
 }
@@ -251,12 +251,12 @@ function renderPositions(d) {
   $('#exposure').textContent = ps.length ? `esposizione ${money(notional)} · leva effettiva ${num(notional / a.equity, 1)}x` : '';
   if (!ps.length) { $('#positions').innerHTML = '<div class="empty">Nessuna posizione aperta.</div>'; return; }
   $('#positions').innerHTML = ps.map(p => {
-    const lev = p.margin > 0 ? p.notional / p.margin : null, stage = ['in corso', 'TP1 raggiunto · stop a pareggio', 'TP2 raggiunto · stop sul TP1'][p.stage || 0];
+    const lev = p.margin > 0 ? p.notional / p.margin : null;
     return `<div class="pos"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${p.dir === 'LONG' ? 'L' : 'S'}">${p.dir}</span><b>${esc(p.symbol)}</b>
       <span class="tag">${esc(p.type || (p.ea ? 'EA' : 'manuale'))}</span><span class="sp"></span><b class="${cls(p.profit + p.swap)}">${money(p.profit + p.swap, 1)}</b></div>
       <div class="note" style="margin-top:6px">${num(p.volume)} lotti · aperta ${dt(p.open_time)} a ${num(p.open, 5)} · ora ${num(p.price, 5)}<br>
       SL ${p.sl ? num(p.sl, 5) : '–'} · ${p.tp1 ? 'TP1 ' + num(p.tp1, 5) + ' · TP2 ' + num(p.tp2, 5) + ' · ' : ''}TP3 ${p.tp ? num(p.tp, 5) : '–'}<br>
-      Margine ${money(p.margin)} · valore ${money(p.notional)}${lev ? ' · leva ' + num(lev, 0) + ':1' : ''} · swap ${money(p.swap)}${p.ea ? ' · ' + stage : ''}${p.expires ? ' · scade ' + dt(p.expires) : ''}</div></div>`;
+      Margine ${money(p.margin)} · valore ${money(p.notional)}${lev ? ' · leva ' + num(lev, 0) + ':1' : ''} · swap ${money(p.swap)}${p.expires ? ' · scade ' + dt(p.expires) : ''}</div></div>`;
   }).join('');
 }
 
@@ -323,31 +323,32 @@ function renderSymbols(d) {
 
 function renderSettings(d) {
   const s = d.settings || {};
-  $('#settings').innerHTML = `Profilo <b>${esc(s.profile)}</b> · rischio ${num(s.risk_pct)}% per operazione · margine massimo ${num(s.max_margin_pct)}% per operazione ·
-    massimo ${s.max_per_category} per categoria e ${s.max_open} in totale · perdita massima ${num(s.daily_loss_pct)}% al giorno e ${num(s.weekly_loss_pct)}% a settimana ·
-    swing fino a ${s.swing_max_days} giorni, tecnici fino a ${s.tech_max_hours} ore. Le impostazioni si cambiano dalle proprietà dell'EA in MetaTrader 5.`;
+  $('#settings').innerHTML = `Strategia: <b>operazione contraria dopo un picco</b> (candela a 1 ora ampia ${num(s.spike_min, 1)}–${num(s.spike_max, 1)} volte la media, volumi almeno ${num(s.volume_mult, 1)} volte, confermata dall'ora dopo) ·
+    obiettivo ${num(s.target_pct, 0)}% del picco · chiusura entro ${s.max_hours} ore${s.news_only ? ' · solo picchi con notizia' : ''} ·
+    ${s.fixed_lots > 0 ? num(s.fixed_lots) + ' lotti fissi' : 'rischio ' + num(s.risk_pct) + '% per operazione'} (rischio massimo ${num(s.max_risk_pct)}%) · massimo ${s.max_open} operazioni ·
+    perdita massima ${num(s.daily_loss_pct)}% al giorno e ${num(s.weekly_loss_pct)}% a settimana · si ferma sotto ${money(s.min_equity)} · filtro notizie ${s.news_filter ? 'attivo' : 'spento'}.
+    Le impostazioni si cambiano dalle proprietà dell'EA in MetaTrader 5.`;
 }
 
 // ---------- dati di esempio (solo per vedere com'è fatta la dashboard)
 function sample() {
-  const now = Math.floor(Date.now() / 1000), deals = [], eq = [], syms = ['EURUSD', 'XAUUSD', 'US500', 'GBPUSD', 'NAS100', 'BTCUSD'];
-  let bal = 2000, id = 1000, rnd = 7;
+  const now = Math.floor(Date.now() / 1000), deals = [], eq = [], syms = ['EURUSD', 'GBPUSD', 'USDJPY'];
+  let bal = 100, id = 1000, rnd = 7;
   const rand = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
-  deals.push({ticket: 1, position: 0, time: now - 60 * 86400, symbol: '', type: 2, entry: 0, volume: 0, price: 0, profit: 2000, commission: 0, swap: 0, fee: 0, ea: false, comment: 'Deposito'});
-  for (let k = 0; k < 26; k++) {
-    const t0 = now - (58 - k * 2.2) * 86400, dur = (6 + rand() * 90) * 3600, s = syms[k % syms.length], win = rand() < .55, pl = win ? 15 + rand() * 60 : -(10 + rand() * 35);
-    const cat = s.includes('USD') && s.length === 6 && s !== 'XAUUSD' && s !== 'BTCUSD' ? 'Forex' : s === 'XAUUSD' ? 'Metalli' : s === 'BTCUSD' ? 'Cripto' : 'Indici';
-    const tech = rand() < .5, cmt = tech ? 'FT tec L' : 'FT swing S';
-    deals.push({ticket: id++, position: id, time: t0, symbol: s, category: cat, type: rand() < .5 ? 0 : 1, entry: 0, volume: .1, price: 1.1, profit: 0, commission: -.7, swap: 0, fee: 0, ea: true, comment: cmt});
-    deals.push({ticket: id++, position: id - 1, time: t0 + dur, symbol: s, category: cat, type: 1, entry: 1, volume: .1, price: 1.11, profit: pl, commission: -.7, swap: -(dur / 86400) * .4, fee: 0, ea: true, comment: ''});
-    bal += pl - 1.4 - (dur / 86400) * .4;
+  deals.push({ticket: 1, position: 0, time: now - 60 * 86400, symbol: '', type: 2, entry: 0, volume: 0, price: 0, profit: 100, commission: 0, swap: 0, fee: 0, ea: false, comment: 'Deposito'});
+  for (let k = 0; k < 30; k++) {
+    const t0 = now - (58 - k * 1.9) * 86400, dur = (1 + rand() * 5) * 3600, s = syms[k % syms.length], win = rand() < .62, pl = win ? .4 + rand() * .9 : -(.6 + rand() * 1.4);
+    const cmt = rand() < .4 ? 'FT news S' : 'FT picco L';
+    deals.push({ticket: id++, position: id, time: t0, symbol: s, category: 'Forex', type: rand() < .5 ? 0 : 1, entry: 0, volume: .01, price: 1.07, profit: 0, commission: 0, swap: 0, fee: 0, ea: true, comment: cmt});
+    deals.push({ticket: id++, position: id - 1, time: t0 + dur, symbol: s, category: 'Forex', type: 1, entry: 1, volume: .01, price: 1.071, profit: pl, commission: 0, swap: 0, fee: 0, ea: true, comment: ''});
+    bal += pl;
   }
-  let e = 2000; for (let t = now - 60 * 86400; t <= now; t += 6 * 3600) { const b = 2000 + (bal - 2000) * (t - (now - 60 * 86400)) / (60 * 86400) + Math.sin(t / 40000) * 12; eq.push([t, b, b + Math.sin(t / 9000) * 8, 50]); }
-  return {version: '1.00', ts: now, ts_utc: now, account: {login: '123•••', server: 'Pepperstone-Demo', company: 'Esempio', currency: 'EUR', mode: 'demo', balance: bal, equity: bal + 23.4, margin: 180, free_margin: bal - 160, margin_level: 1250, leverage: 30, stopout: 50},
-    status: {trading: true, reason: '', paused: false, day_start_equity: bal + 5, week_start_equity: bal - 20},
-    settings: {profile: 'prudente', risk_pct: .5, max_margin_pct: 10, max_per_category: 2, max_open: 6, daily_loss_pct: 3, weekly_loss_pct: 6, swing_max_days: 21, tech_max_hours: 48},
-    symbols: syms.map((s, i) => ({name: s, ok: true, category: i === 1 ? 'Metalli' : i === 5 ? 'Cripto' : i === 2 || i === 4 ? 'Indici' : 'Forex', leverage: [30, 20, 20, 30, 20, 2][i], minutes_to_close: 300 + i * 60, swap_3day: 3, note: i ? 'swing in osservazione: punteggio 5,0 su 6,0' : 'aperta LONG tecnico: rottura del massimo delle ultime 20 ore'})),
-    positions: [{ticket: 999, symbol: 'EURUSD', category: 'Forex', ea: true, dir: 'LONG', volume: .2, open_time: now - 9 * 3600, open: 1.1612, price: 1.1638, sl: 1.1580, tp: 1.1720, tp1: 1.1660, tp2: 1.1690, stage: 0, profit: 45.1, swap: -.8, margin: 77, notional: 23200, type: 'tecnico', expires: now + 39 * 3600}],
+  for (let t = now - 60 * 86400; t <= now; t += 6 * 3600) { const b = 100 + (bal - 100) * (t - (now - 60 * 86400)) / (60 * 86400) + Math.sin(t / 40000) * .8; eq.push([t, b, b + Math.sin(t / 9000) * .5, 0]); }
+  return {version: '2.00', ts: now, ts_utc: now, account: {login: '123•••', server: 'Pepperstone-Demo', company: 'Esempio', currency: 'EUR', mode: 'demo', balance: bal, equity: bal + .62, margin: 35.7, free_margin: bal - 35, margin_level: 290, leverage: 30, stopout: 50},
+    status: {trading: true, reason: '', paused: false, day_start_equity: bal - .3, week_start_equity: bal - 1.1},
+    settings: {strategy: 'picco', fixed_lots: .01, risk_pct: 3, max_risk_pct: 6, max_open: 2, daily_loss_pct: 10, weekly_loss_pct: 20, min_equity: 50, spike_min: 2.5, spike_max: 5, volume_mult: 1.5, target_pct: 38, max_hours: 6, news_only: false, news_filter: true},
+    symbols: syms.map((s, i) => ({name: s, ok: true, category: 'Forex', leverage: 30, minutes_to_close: 300 + i * 60, swap_3day: 3, note: i ? 'in attesa di un picco' : 'aperta SHORT: picco al rialzo di 3,1 volte la media con volumi 2,0 volte, confermato · notizia: USD Nonfarm Payrolls alle 14:30 (12% dalle attese)'})),
+    positions: [{ticket: 999, symbol: 'EURUSD', category: 'Forex', ea: true, dir: 'SHORT', volume: .01, open_time: now - 2 * 3600, open: 1.0742, price: 1.0735, sl: 1.0771, tp: 1.0716, profit: .62, swap: 0, margin: 35.7, notional: 1074, type: 'picco con notizia', expires: now + 4 * 3600}],
     deals, calendar: [{time: now + 5 * 3600, currency: 'USD', event: 'Richieste di sussidi di disoccupazione', importance: 2}, {time: now + 30 * 3600, currency: 'EUR', event: 'Decisione sui tassi BCE', importance: 3}, {time: now + 52 * 3600, currency: 'USD', event: 'Occupati non agricoli (NFP)', importance: 3}], equity: eq};
 }
 load();

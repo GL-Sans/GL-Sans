@@ -1,0 +1,10 @@
+name = "fintel-mt5"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+
+[[kv_namespaces]]
+binding = "REPORTS"
+id = "e1bb91724bb84b5d8d4f2e48d8204b71"
+
+# Le chiavi sono segreti: wrangler secret put WRITE_KEY / wrangler secret put READ_KEY

@@ -24,7 +24,7 @@
 //| con leva comporta un rischio elevato di perdere denaro.          |
 //+------------------------------------------------------------------+
 #property copyright "FinTel"
-#property version   "2.00"
+#property version   "2.01"
 #property description "Operazione contraria dopo un picco di prezzo e volumi, con filtri notizie e limiti di rischio per conti piccoli."
 
 #include <Trade/Trade.mqh>
@@ -484,7 +484,7 @@ string BuildReport()
   {
    string why;
    bool allowed = TradingAllowed(why);
-   string js = "{\"version\":\"2.00\",\"ts\":" + IntegerToString((long)TimeCurrent()) + ",\"ts_utc\":" + IntegerToString((long)TimeGMT());
+   string js = "{\"version\":\"2.01\",\"ts\":" + IntegerToString((long)TimeCurrent()) + ",\"ts_utc\":" + IntegerToString((long)TimeGMT());
    js += ",\"account\":{\"login\":" + J(StringSubstr(IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)), 0, 3) + "•••") + ",\"server\":" + J(AccountInfoString(ACCOUNT_SERVER)) +
          ",\"company\":" + J(AccountInfoString(ACCOUNT_COMPANY)) + ",\"currency\":" + J(AccountInfoString(ACCOUNT_CURRENCY)) +
          ",\"mode\":" + J(AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL ? "reale" : "demo") +
@@ -628,15 +628,14 @@ int OnInit()
       if(!g_sym[g_nsym].ok) Print("FinTel: strumento non trovato: ", nm, " (controlla il nome nel Market Watch)");
       g_nsym++;
      }
-   EventSetTimer(10);
+   if(!IsTester()) EventSetTimer(10);   // nel tester il lavoro si fa in OnTick, una volta al minuto
    string why;
    bool allowed = TradingAllowed(why);
    Notify(StringFormat("avviato su %d strumenti, %s%s", g_nsym,
                        InpFixedLots > 0 ? StringFormat("%.2f lotti fissi", InpFixedLots) : StringFormat("rischio %.1f%%", InpRiskPct),
                        allowed ? "" : " · NON opera: " + why));
    CheckLossLimits();
-   LogEquity();
-   SendReport();
+   if(!IsTester()) { LogEquity(); SendReport(); }
    return INIT_SUCCEEDED;
   }
 
@@ -653,7 +652,12 @@ void OnTimer()
 
 void OnTick()
   {
-   if(IsTester()) { CheckLossLimits(); ManagePositions(); ScanSymbols(); }
+   if(!IsTester()) return;
+   static datetime lastMinute = 0;                 // nel tester: un controllo al minuto basta (stop e obiettivo sono sul server)
+   datetime m = TimeCurrent() / 60;
+   if(m == lastMinute) return;
+   lastMinute = m;
+   CheckLossLimits(); ManagePositions(); ScanSymbols();
   }
 
 double OnTester()

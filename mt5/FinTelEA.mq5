@@ -24,13 +24,13 @@
 //| con leva comporta un rischio elevato di perdere denaro.          |
 //+------------------------------------------------------------------+
 #property copyright "FinTel"
-#property version   "2.01"
+#property version   "2.02"
 #property description "Operazione contraria dopo un picco di prezzo e volumi, con filtri notizie e limiti di rischio per conti piccoli."
 
 #include <Trade/Trade.mqh>
 
 input group "Strumenti"
-input string InpSymbols            = "EURUSD,GBPUSD,USDJPY"; // Strumenti (nomi come nel Market Watch)
+input string InpSymbols            = "GBPUSD"; // Strumenti (nomi come nel Market Watch)
 
 input group "Sicurezza"
 input bool   InpTradingEnabled     = true;   // Trading attivo
@@ -46,7 +46,7 @@ input double InpMaxSpreadAtr       = 0.25;   // Spread massimo (frazione della m
 input int    InpMinutesBeforeClose = 30;     // Nessun nuovo ordine negli ultimi N minuti prima della chiusura del mercato
 
 input group "Strategia"
-input double InpSpikeMin           = 2.5;    // Picco: ampiezza minima (volte la media oraria)
+input double InpSpikeMin           = 2.0;    // Picco: ampiezza minima (volte la media oraria)
 input double InpSpikeMax           = 5.0;    // Oltre questa ampiezza è una "corsa": non entra
 input double InpVolumeMult         = 1.5;    // Volumi del picco: almeno N volte la media
 input double InpTargetPct          = 38.0;   // Obiettivo: % del corpo del picco recuperata
@@ -484,7 +484,7 @@ string BuildReport()
   {
    string why;
    bool allowed = TradingAllowed(why);
-   string js = "{\"version\":\"2.01\",\"ts\":" + IntegerToString((long)TimeCurrent()) + ",\"ts_utc\":" + IntegerToString((long)TimeGMT());
+   string js = "{\"version\":\"2.02\",\"ts\":" + IntegerToString((long)TimeCurrent()) + ",\"ts_utc\":" + IntegerToString((long)TimeGMT());
    js += ",\"account\":{\"login\":" + J(StringSubstr(IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)), 0, 3) + "•••") + ",\"server\":" + J(AccountInfoString(ACCOUNT_SERVER)) +
          ",\"company\":" + J(AccountInfoString(ACCOUNT_COMPANY)) + ",\"currency\":" + J(AccountInfoString(ACCOUNT_CURRENCY)) +
          ",\"mode\":" + J(AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL ? "reale" : "demo") +

@@ -24,7 +24,7 @@
 //| con leva comporta un rischio elevato di perdere denaro.          |
 //+------------------------------------------------------------------+
 #property copyright "FinTel"
-#property version   "2.02"
+#property version   "2.03"
 #property description "Operazione contraria dopo un picco di prezzo e volumi, con filtri notizie e limiti di rischio per conti piccoli."
 
 #include <Trade/Trade.mqh>
@@ -81,7 +81,8 @@ struct FtSymbol
 FtSymbol g_sym[FT_MAXSYM];
 int      g_nsym = 0;
 CTrade   g_trade;
-datetime g_lastReport = 0, g_lastEquityLog = 0;
+datetime g_lastReport = 0, g_lastEquityLog = 0;   // ora del computer: a mercato chiuso l'ora del server è ferma
+bool     g_reportOk = false;
 bool     g_paused = false;
 string   g_pauseReason = "";
 double   g_dayStartEquity = 0, g_weekStartEquity = 0;
@@ -455,8 +456,8 @@ double EffectiveLeverage(string sym)
 
 void LogEquity()
   {
-   if(TimeCurrent() - g_lastEquityLog < 900) return;
-   g_lastEquityLog = TimeCurrent();
+   if(TimeLocal() - g_lastEquityLog < 900) return;
+   g_lastEquityLog = TimeLocal();
    int h = FileOpen("FinTel_equity.csv", FILE_READ | FILE_WRITE | FILE_TXT | FILE_ANSI);
    if(h == INVALID_HANDLE) return;
    FileSeek(h, 0, SEEK_END);
@@ -484,7 +485,7 @@ string BuildReport()
   {
    string why;
    bool allowed = TradingAllowed(why);
-   string js = "{\"version\":\"2.02\",\"ts\":" + IntegerToString((long)TimeCurrent()) + ",\"ts_utc\":" + IntegerToString((long)TimeGMT());
+   string js = "{\"version\":\"2.03\",\"ts\":" + IntegerToString((long)TimeCurrent()) + ",\"ts_utc\":" + IntegerToString((long)TimeGMT());
    js += ",\"account\":{\"login\":" + J(StringSubstr(IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)), 0, 3) + "•••") + ",\"server\":" + J(AccountInfoString(ACCOUNT_SERVER)) +
          ",\"company\":" + J(AccountInfoString(ACCOUNT_COMPANY)) + ",\"currency\":" + J(AccountInfoString(ACCOUNT_CURRENCY)) +
          ",\"mode\":" + J(AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL ? "reale" : "demo") +
@@ -584,20 +585,28 @@ string BuildReport()
 
 void SendReport()
   {
-   if(TimeCurrent() - g_lastReport < InpReportMinutes * 60) return;
-   g_lastReport = TimeCurrent();
+   if(TimeLocal() - g_lastReport < InpReportMinutes * 60) return;
+   g_lastReport = TimeLocal();
    string js = BuildReport();
    int h = FileOpen("FinTel_report.json", FILE_WRITE | FILE_TXT | FILE_ANSI, 0, CP_UTF8);
    if(h != INVALID_HANDLE) { FileWriteString(h, js); FileClose(h); }
-   if(InpReportUrl == "" || IsTester()) return;
+   if(IsTester()) return;
+   if(InpReportUrl == "" || InpReportKey == "")
+     {
+      if(!g_reportOk) Print("FinTel: report alla dashboard disattivato: manca ", InpReportUrl == "" ? "l'indirizzo" : "la chiave di scrittura", " nei parametri");
+      g_reportOk = true;   // il messaggio si scrive una volta sola
+      return;
+     }
    char data[], res[];
    string resHeaders;
    int len = StringToCharArray(js, data, 0, WHOLE_ARRAY, CP_UTF8);
    if(len > 0) ArrayResize(data, len - 1);
    ResetLastError();
    int code = WebRequest("POST", InpReportUrl, "Content-Type: application/json\r\nX-Key: " + InpReportKey + "\r\n", 15000, data, res, resHeaders);
+   if(code == 200 && !g_reportOk) { Print("FinTel: report inviato alla dashboard"); g_reportOk = true; }
    if(code != 200)
      {
+      g_reportOk = false;
       int err = GetLastError();
       if(code == -1 && err == 4014) Print("FinTel: aggiungi ", InpReportUrl, " in Strumenti > Opzioni > Expert Advisor > «Consenti WebRequest per gli URL elencati»");
       else Print("FinTel: invio del report non riuscito (", code, ", errore ", err, ")");
@@ -611,6 +620,7 @@ int OnInit()
   {
    if(InpFixedLots < 0 || InpRiskPct <= 0 || InpRiskPct > 20 || InpMaxRiskPct <= 0 || InpSpikeMin >= InpSpikeMax || InpMaxHours < 1)
      { Print("FinTel: impostazioni non valide"); return INIT_PARAMETERS_INCORRECT; }
+   g_lastReport = 0; g_lastEquityLog = 0; g_reportOk = false;   // le variabili restano in memoria quando cambiano i parametri
    g_trade.SetExpertMagicNumber(InpMagic);
    g_trade.SetDeviationInPoints(20);
    string parts[];

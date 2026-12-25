@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>FinTel EA</title>
+<title>FinTel</title>
 <meta name="theme-color" content="#0d1220">
 <style>
 :root{--bg:#0d1220;--bg2:#111829;--card:#161f33;--card2:#1b2540;--soft:#212c4a;--line:rgba(148,163,200,.12);--text:#eef2fa;--muted:#93a0b8;--faint:#64718a;
@@ -57,7 +57,7 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padd
 </head>
 <body>
 <header><div class="hrow">
-  <div><h1>FinTel EA</h1><div class="sub" id="acc">In attesa dei dati…</div></div>
+  <div><h1>FinTel</h1><div class="sub" id="acc">In attesa dei dati…</div></div>
   <span class="sp"></span><span class="pill" id="mode">–</span><span class="pill" id="state">–</span><span class="pill" id="age">–</span>
 </div></header>
 <main id="app">
@@ -71,6 +71,7 @@ input{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padd
     <div class="card"><h2>Riepilogo <small id="period"></small></h2><div class="kpis" id="kpis"></div>
       <div class="chips" id="range" style="margin-top:12px"><button class="chip" data-d="7">7 giorni</button><button class="chip on" data-d="30">30 giorni</button><button class="chip" data-d="90">90 giorni</button><button class="chip" data-d="365">1 anno</button><button class="chip" data-d="0">Tutto</button></div>
     </div>
+    <div class="card" id="notesCard" style="display:none"><h2>Notifiche <small>le stesse che arrivano su Telegram</small></h2><div id="notes"></div></div>
     <div class="card"><h2>Andamento del capitale <small>saldo e capitale con le operazioni aperte</small></h2><canvas id="eq" height="230"></canvas></div>
     <div class="card"><h2>Timeline delle operazioni <small>tocca una barra per i dettagli</small></h2><div class="scroll"><canvas id="tl" height="200"></canvas></div>
       <div class="note" style="margin-top:6px"><span class="up">■</span> vinta &nbsp; <span class="down">■</span> persa &nbsp; <span style="color:var(--blue)">■</span> aperta</div></div>
@@ -154,7 +155,9 @@ function render() {
   const d = R, a = d.account, now = d.ts || Date.now() / 1000, from = days ? now - days * 86400 : 0;
   $('#acc').textContent = `${a.company || ''} · ${a.server || ''} · conto ${a.login || ''} · ${a.currency}`;
   $('#mode').textContent = a.mode === 'reale' ? 'CONTO REALE' : 'conto demo'; $('#mode').className = 'pill ' + (a.mode === 'reale' ? 'warn' : '');
-  $('#state').textContent = d.status.trading ? 'EA attivo' : 'EA fermo'; $('#state').className = 'pill ' + (d.status.trading ? 'ok' : 'ko');
+  const who = d.engine === 'cloudflare' ? 'Motore' : 'EA';
+  $('#state').textContent = d.status.trading ? who + ' attivo' : who + ' fermo'; $('#state').className = 'pill ' + (d.status.trading ? 'ok' : 'ko');
+  if (!d.status.trading && d.status.reason) $('#state').title = d.status.reason;
   const age = Math.round((Date.now() / 1000 - (d.ts_utc || now)) / 60);
   $('#age').textContent = age <= 1 ? 'aggiornato ora' : 'aggiornato ' + age + ' min fa'; $('#age').className = 'pill ' + (age > 15 ? 'warn' : '');
   const T = trades(d), closed = T.filter(t => t.closed && t.close >= from), wins = closed.filter(t => t.net > 0), losses = closed.filter(t => t.net <= 0);
@@ -176,7 +179,7 @@ function render() {
   ].map(k => `<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b><em class="mut">${k[2]}</em></div>`).join('');
   drawEquity(eqs, d.positions);
   drawTimeline(T.filter(t => (t.close || now) >= from), from || (T[0] ? T[0].open : now - 86400), now);
-  renderRisk(d); renderCosts(closed, T, d); renderPositions(d); renderSched(d); renderMonths(T.filter(t => t.closed)); renderBySym(closed); renderTrades(closed); renderSymbols(d); renderSettings(d);
+  renderRisk(d); renderCosts(closed, T, d); renderPositions(d); renderSched(d); renderMonths(T.filter(t => t.closed)); renderBySym(closed); renderTrades(closed); renderSymbols(d); renderSettings(d); renderNotes(d);
 }
 
 function canvasCtx(cv, h) { const w = cv.clientWidth || cv.parentElement.clientWidth, r = devicePixelRatio || 1; cv.width = w * r; cv.height = h * r; cv.style.height = h + 'px'; const g = cv.getContext('2d'); g.scale(r, r); return [g, w, h]; }
@@ -327,7 +330,13 @@ function renderSettings(d) {
     obiettivo ${num(s.target_pct, 0)}% del picco · chiusura entro ${s.max_hours} ore${s.news_only ? ' · solo picchi con notizia' : ''} ·
     ${s.fixed_lots > 0 ? num(s.fixed_lots) + ' lotti fissi' : 'rischio ' + num(s.risk_pct) + '% per operazione'} (rischio massimo ${num(s.max_risk_pct)}%) · massimo ${s.max_open} operazioni ·
     perdita massima ${num(s.daily_loss_pct)}% al giorno e ${num(s.weekly_loss_pct)}% a settimana · si ferma sotto ${money(s.min_equity)} · filtro notizie ${s.news_filter ? 'attivo' : 'spento'}.
-    Le impostazioni si cambiano dalle proprietà dell'EA in MetaTrader 5.`;
+    ${s.engine === 'cloudflare' ? 'Il motore gira su Cloudflare ogni 5 minuti, anche a computer spento. Collegamenti e pausa: <a href="/setup" style="color:var(--blue)">pagina di configurazione</a>.' + (s.telegram ? ' Notifiche Telegram attive.' : ' Telegram non collegato.') : 'Le impostazioni si cambiano dalle proprietà dell\'EA in MetaTrader 5.'}
+    ${d.status && !d.status.trading && d.status.reason ? '<br><b>Fermo perché:</b> ' + esc(d.status.reason) : ''}`;
+}
+function renderNotes(d) {
+  const n = d.notifications || [];
+  $('#notesCard').style.display = d.engine === 'cloudflare' || n.length ? '' : 'none';
+  $('#notes').innerHTML = n.length ? n.slice(0, 15).map(x => `<div class="ev"><span class="t">${dt(x.time)}</span><span>${esc(x.text)}</span></div>`).join('') : '<div class="empty">Ancora nessuna notifica.</div>';
 }
 
 // ---------- dati di esempio (solo per vedere com'è fatta la dashboard)

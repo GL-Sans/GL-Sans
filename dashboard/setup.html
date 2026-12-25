@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>FinTel – configurazione</title>
+<meta name="theme-color" content="#0d1220">
+<style>
+:root{--bg:#0d1220;--bg2:#111829;--card:#161f33;--card2:#1b2540;--soft:#212c4a;--line:rgba(148,163,200,.12);--text:#eef2fa;--muted:#93a0b8;--faint:#64718a;--green:#34d399;--green-bg:rgba(52,211,153,.13);--red:#f87171;--red-bg:rgba(248,113,113,.13);--amber:#fbbf24;--amber-bg:rgba(251,191,36,.13)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:16px}
+main{max-width:720px;margin:0 auto;display:grid;gap:16px}
+h1{font-size:19px;margin:4px 0}h2{font-size:15px;margin:0 0 10px;display:flex;gap:8px;align-items:center}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:20px;padding:16px}
+.note{font-size:13px;color:var(--muted)}ol{margin:6px 0 10px;padding-left:20px}li{margin:4px 0}
+label{display:block;font-size:12.5px;color:var(--faint);margin:10px 0 4px}
+input{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--text);font:inherit;width:100%}
+.btn{border:0;border-radius:99px;padding:9px 16px;background:var(--soft);color:var(--text);font:inherit;font-weight:600;cursor:pointer;margin:10px 8px 0 0}
+.btn.primary{background:var(--green);color:#052014}.btn.danger{background:var(--red-bg);color:var(--red)}
+.pill{font-size:11.5px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--muted);font-weight:500}
+.pill.ok{background:var(--green-bg);color:var(--green)}.pill.ko{background:var(--red-bg);color:var(--red)}.pill.warn{background:var(--amber-bg);color:var(--amber)}
+code{background:var(--bg2);padding:2px 6px;border-radius:6px;font-size:12.5px;word-break:break-all}
+#msg{padding:10px 14px;border-radius:14px;display:none}#msg.ok{display:block;background:var(--green-bg);color:var(--green)}#msg.ko{display:block;background:var(--red-bg);color:var(--red)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}a{color:#7aa2ff}
+</style>
+</head>
+<body>
+<main>
+  <div><h1>FinTel – configurazione del motore</h1><div class="note">Qui colleghi il motore automatico (sempre acceso su Cloudflare) al tuo conto cTrader e a Telegram. Le chiavi che inserisci qui restano sul server e non vengono più mostrate.</div></div>
+  <div id="msg"></div>
+
+  <div class="card" id="login">
+    <h2>Accesso</h2>
+    <div class="note">Inserisci la <b>chiave di scrittura</b> (quella del file CHIAVI-PRIVATE.txt). Resta salvata solo su questo dispositivo.</div>
+    <input id="wkey" type="password" autocomplete="off" placeholder="Chiave di scrittura">
+    <button class="btn primary" id="enter">Entra</button>
+  </div>
+
+  <div id="panel" style="display:none;display:none">
+    <div class="card"><h2>Stato <span class="pill" id="state">–</span></h2><div class="note" id="stateTxt"></div>
+      <button class="btn" id="run">Esegui un controllo adesso</button></div>
+
+    <div class="card" style="margin-top:16px"><h2>1. Applicazione cTrader <span class="pill" id="p1">–</span></h2>
+      <ol class="note">
+        <li>Apri <a href="https://openapi.ctrader.com/apps" target="_blank" rel="noopener">openapi.ctrader.com/apps</a> ed entra con il tuo cTrader ID.</li>
+        <li>Crea un'applicazione (Add new app). Come <b>Redirect URI</b> inserisci: <code id="redir"></code></li>
+        <li>Quando è attiva, copia qui <b>Client ID</b> e <b>Secret</b>.</li>
+      </ol>
+      <label>Client ID <span id="cidNow"></span></label><input id="cid" autocomplete="off" placeholder="lascia vuoto per non cambiarlo">
+      <label>Secret</label><input id="csec" type="password" autocomplete="off" placeholder="lascia vuoto per non cambiarlo">
+      <button class="btn primary" id="saveApp">Salva</button>
+    </div>
+
+    <div class="card" style="margin-top:16px"><h2>2. Autorizza il conto <span class="pill" id="p2">–</span></h2>
+      <div class="note">Ti porta sulla pagina ufficiale di cTrader: scegli i conti da collegare e conferma. La password non passa mai da qui.</div>
+      <button class="btn primary" id="auth">Autorizza cTrader</button>
+      <div id="accts"></div>
+    </div>
+
+    <div class="card" style="margin-top:16px"><h2>3. Telegram <span class="pill" id="p3">–</span></h2>
+      <ol class="note">
+        <li>Su Telegram apri <b>@BotFather</b>, scrivi <code>/newbot</code>, scegli un nome e copia il <b>token</b> che ti dà.</li>
+        <li>Incollalo qui e premi Salva.</li>
+        <li>Apri il tuo nuovo bot su Telegram e premi <b>Avvia</b>, poi torna qui e premi «Collega la chat».</li>
+      </ol>
+      <label>Token del bot</label><input id="tg" type="password" autocomplete="off" placeholder="lascia vuoto per non cambiarlo">
+      <div class="row"><button class="btn primary" id="saveTg">Salva</button><button class="btn" id="linkTg">Collega la chat</button><button class="btn" id="testTg">Messaggio di prova</button></div>
+    </div>
+
+    <div class="card" style="margin-top:16px"><h2>4. Trading</h2>
+      <div class="note" id="optTxt"></div>
+      <div class="row"><button class="btn" id="toggle">–</button><button class="btn danger" id="live">–</button></div>
+      <div class="note" style="margin-top:10px"><a href="/">Apri la dashboard</a></div>
+    </div>
+  </div>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const st = {get: () => { try { return localStorage.getItem('ftwkey'); } catch (e) { return null; } }, set: v => { try { localStorage.setItem('ftwkey', v); } catch (e) {} }, del: () => { try { localStorage.removeItem('ftwkey'); } catch (e) {} }};
+let S = null;
+function msg(t, ok) { const m = $('#msg'); m.textContent = t; m.className = ok ? 'ok' : 'ko'; scrollTo(0, 0); }
+async function api(path, body) {
+  const r = await fetch('/api/setup' + path, {method: body ? 'POST' : 'GET', headers: {'X-Key': st.get() || '', 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({error: 'risposta non valida'}));
+  if (r.status === 403) { st.del(); $('#panel').style.display = 'none'; $('#login').style.display = ''; throw new Error(j.error); }
+  if (!r.ok || j.error) throw new Error(j.error || 'errore ' + r.status);
+  return j;
+}
+const pill = (el, ok, t) => { el.textContent = t; el.className = 'pill ' + (ok === true ? 'ok' : ok === false ? 'ko' : 'warn'); };
+async function load() {
+  if (!st.get()) return;
+  try { S = await api('/'); } catch (e) { msg(e.message, false); return; }
+  $('#login').style.display = 'none'; $('#panel').style.display = '';
+  $('#redir').textContent = S.redirectUri;
+  $('#cidNow').textContent = S.clientId ? '(salvato: ' + S.clientId + ')' : '';
+  pill($('#p1'), S.clientId && S.hasSecret ? true : null, S.clientId && S.hasSecret ? 'fatto' : 'da fare');
+  pill($('#p2'), S.account ? true : S.authorized ? null : null, S.account ? 'collegato' : S.authorized ? 'scegli il conto' : 'da fare');
+  pill($('#p3'), S.telegram.chat ? true : null, S.telegram.chat ? 'collegato' : S.telegram.token ? 'premi «Collega la chat»' : 'da fare');
+  $('#accts').innerHTML = S.accounts.length ? '<label>Conto usato dal motore</label>' + S.accounts.map(a =>
+    `<div class="row" style="margin:6px 0"><span class="pill ${a.isLive ? 'ko' : 'ok'}">${a.isLive ? 'REALE' : 'demo'}</span> ${esc(a.broker)} · ${esc(String(a.login))}
+     ${S.account && S.account.id === a.id ? '<b>(in uso)</b>' : `<button class="btn" data-id="${a.id}" style="margin:0">Usa questo</button>`}</div>`).join('') : '';
+  $('#accts').querySelectorAll('button[data-id]').forEach(b => b.onclick = async () => {
+    const a = S.accounts.find(x => String(x.id) === b.dataset.id);
+    if (a.isLive && !confirm('Questo è un conto REALE. Il motore opererà solo se abiliti anche «trading sul conto reale». Continuare?')) return;
+    try { await api('/account', {id: a.id}); msg('Conto selezionato', true); load(); } catch (e) { msg(e.message, false); }
+  });
+  const ready = S.clientId && S.account;
+  if (!ready) { pill($('#state'), null, 'da configurare'); $('#stateTxt').textContent = 'Completa i passi qui sotto.'; }
+  else if (S.lastErr) { pill($('#state'), false, 'problema'); $('#stateTxt').textContent = S.lastErr; }
+  else if (S.lastOk) { pill($('#state'), true, 'attivo'); $('#stateTxt').textContent = 'Ultimo controllo riuscito: ' + new Date(S.lastOk * 1000).toLocaleString('it-IT') + '. Il motore controlla il mercato ogni 5 minuti.'; }
+  else { pill($('#state'), null, 'in attesa'); $('#stateTxt').textContent = 'Il primo controllo avverrà entro 5 minuti, oppure premi il pulsante.'; }
+  if (S.tokenExp && S.tokenExp < Date.now() + 3 * 86400e3) $('#stateTxt').textContent += ' L\'autorizzazione cTrader sta per scadere: premi «Autorizza cTrader».';
+  $('#toggle').textContent = S.enabled ? 'Metti in pausa il trading' : 'Riattiva il trading';
+  $('#live').textContent = S.allowLive ? 'Disabilita il conto reale' : 'Consenti il conto reale';
+  $('#optTxt').textContent = (S.enabled ? 'Trading attivo. ' : 'Trading in pausa: il motore segue il mercato ma non apre operazioni. ') +
+    (S.allowLive ? 'Il motore può operare anche su un conto reale.' : 'Il motore opera solo su un conto demo.');
+}
+$('#enter').onclick = () => { const k = $('#wkey').value.trim(); if (!k) return; st.set(k); load(); };
+$('#saveApp').onclick = async () => { try { await api('/save', {clientId: $('#cid').value, clientSecret: $('#csec').value}); $('#cid').value = $('#csec').value = ''; msg('Salvato', true); load(); } catch (e) { msg(e.message, false); } };
+$('#auth').onclick = async () => { try { const r = await api('/auth-url', {}); location.href = r.url; } catch (e) { msg(e.message, false); } };
+$('#saveTg').onclick = async () => { try { await api('/save', {tgToken: $('#tg').value}); $('#tg').value = ''; msg('Token salvato: ora apri il bot su Telegram, premi Avvia e poi «Collega la chat»', true); load(); } catch (e) { msg(e.message, false); } };
+$('#linkTg').onclick = async () => { try { const r = await api('/telegram-link', {}); msg('Telegram collegato' + (r.name ? ' (' + r.name + ')' : '') + ': ti ho mandato un messaggio', true); load(); } catch (e) { msg(e.message, false); } };
+$('#testTg').onclick = async () => { try { const r = await api('/telegram-test', {}); msg(r.ok ? 'Messaggio inviato' : 'Invio non riuscito: collega prima la chat', r.ok); } catch (e) { msg(e.message, false); } };
+$('#toggle').onclick = async () => { try { await api('/options', {enabled: !S.enabled}); load(); } catch (e) { msg(e.message, false); } };
+$('#live').onclick = async () => {
+  if (!S.allowLive && !confirm('Con questa opzione il motore può aprire operazioni con soldi veri. Attivala solo dopo aver provato sul demo. Continuare?')) return;
+  try { await api('/options', {allowLive: !S.allowLive}); load(); } catch (e) { msg(e.message, false); }
+};
+$('#run').onclick = async () => { $('#run').disabled = true; try { const r = await api('/run', {}); msg(r.ok ? 'Controllo riuscito' + (r.note ? ': ' + r.note : '') : 'Controllo: ' + r.why, r.ok); load(); } catch (e) { msg(e.message, false); } $('#run').disabled = false; };
+const q = new URLSearchParams(location.search);
+if (q.get('ok')) msg(q.get('ok'), true); else if (q.get('err')) msg(q.get('err'), false);
+if (q.has('ok') || q.has('err')) history.replaceState(null, '', location.pathname);
+load();
+</script>
+</body>
+</html>

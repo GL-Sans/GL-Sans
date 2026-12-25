@@ -14,7 +14,8 @@ MetaTrader 5 + FinTelEA  ──(ogni 3 min, report)──▶  Cloudflare Worker 
 |---|---|
 | `mt5/FinTelEA.mq5` | Expert Advisor 2.02: operazione contraria dopo un picco di prezzo e volumi (vedi *La strategia*), stop e obiettivo già sul server del broker, filtri notizie dal calendario MT5, limiti di rischio per conti piccoli, report verso la dashboard |
 | `dashboard/index.html` | Dashboard in italiano: capitale, timeline delle operazioni (vinte/perse/aperte), costi (commissioni, swap), leva e margine, limiti di perdita, posizioni aperte, scadenziario (notizie, triplo swap, chiusure, scadenze delle operazioni), report mensile, per strumento e per categoria |
-| `dashboard/worker.js` | Servizio Cloudflare che riceve il report dall'EA e lo mostra alla dashboard (protetto da due chiavi) |
+| `dashboard/worker.js` | Servizio Cloudflare: riceve il report dall'EA, fa girare il motore cTrader ogni 5 minuti, pagina di configurazione `/setup` (protetto da due chiavi) |
+| `dashboard/motore.js`, `dashboard/ctrader.js` | Motore 3.00 sempre acceso: stessa strategia dell'EA su un conto cTrader, notifiche su dashboard e Telegram |
 
 ## La strategia (versione 2.0)
 
@@ -72,14 +73,24 @@ Apri il link in `CHIAVI-PRIVATE.txt` sul telefono (una volta sola: la chiave res
 2. **Conto demo Pepperstone** con 100 € per 4–8 settimane: è l'unico modo per provare anche i filtri notizie. Nella dashboard le operazioni sono divise tra *picco* e *picco con notizia*, così vedi quale funziona meglio.
 3. **Conto reale da 100 €** solo se il demo conferma il test.
 
-## 4. Farlo girare 24 ore su 24
+## 4. Farlo girare 24 ore su 24: il motore su Cloudflare (cTrader)
 
-L'EA funziona solo quando MetaTrader 5 è aperto. Opzioni gratuite:
-- **VPS gratuito di Pepperstone** (se il tuo conto rispetta i requisiti di volume/deposito: chiedi al supporto);
-- **VPS integrato di MetaTrader** (a pagamento, circa 10–15 $/mese) – opzionale;
-- il tuo **PC acceso** con MetaTrader 5 aperto (gratis).
+L'EA funziona solo con MetaTrader 5 aperto. Per avere un sistema **sempre acceso a computer spento e gratis** c'è il motore 3.00, che gira sul Worker `fintel-mt5` di Cloudflare ogni 5 minuti e opera su un conto **cTrader** di Pepperstone tramite l'API ufficiale cTrader Open API.
 
-Stop e TP3 sono sul server del broker: se il PC si spegne le operazioni restano protette, ma TP1/TP2, scadenze e limiti giornalieri funzionano solo con l'EA acceso.
+```
+Cloudflare (ogni 5 min) ──WebSocket──▶ cTrader Open API (conto Pepperstone)
+        │
+        ├──▶ dashboard (stesso formato del report dell'EA + elenco notifiche)
+        └──▶ Telegram (operazioni aperte/chiuse, limiti, problemi)
+```
+
+- **Stessa strategia dell'EA 2.03**: GBPUSD a 1 ora, picco 2–5 volte la media con volumi almeno 1,5 volte, conferma all'ora dopo, entrata contraria, obiettivo 38% del corpo, stop oltre l'estremo + 0,5 volte la media, chiusura dopo 6 ore, 0,01 lotti, massimo 2 operazioni, limiti −10% al giorno e −20% a settimana, stop sotto 50.
+- **Notizie**: calendario gratuito Forex Factory (eventi ad alto impatto USD/GBP), aggiornato ogni ora. Niente nuovi ordini 30 minuti prima, chiusura 10 minuti prima, nessuna operazione contraria per 3 ore dopo una banca centrale. Il calendario non dà i valori usciti, quindi il filtro «sorpresa rispetto alle attese» dell'EA qui non c'è.
+- **Solo demo** finché non abiliti il conto reale dalla pagina di configurazione.
+- **Configurazione**: `/setup` (chiave di scrittura). Le chiavi cTrader e il token Telegram restano in KV e non vengono più mostrati; l'accesso al conto passa dalla pagina ufficiale di cTrader (OAuth), la password non passa mai da qui.
+- File: `dashboard/motore.js` (strategia e gestione), `dashboard/ctrader.js` (protocollo), `dashboard/setup.html`, `dashboard/worker.js`.
+
+Se il motore cTrader non è collegato, la dashboard continua a mostrare il report inviato dall'EA MT5.
 
 ## Impostazioni principali
 
@@ -100,6 +111,6 @@ La leva la decide il broker (ESMA: forex principali 1:30, oro 1:20, indici 1:20,
 
 ## Aggiornare la dashboard
 
-Il servizio è il Worker `fintel-mt5` sul tuo account Cloudflare, con il namespace KV `fintel-mt5-report`. Per pubblicare modifiche: `npx wrangler deploy` dalla cartella `dashboard` (con `wrangler.toml`), oppure chiedimelo.
+Il servizio è il Worker `fintel-mt5` sul tuo account Cloudflare, con il namespace KV `fintel-mt5-report`. Per pubblicare modifiche: `npx wrangler deploy` dalla cartella `dashboard` (con `wrangler.toml`, che contiene anche il controllo ogni 5 minuti), oppure chiedimelo.
 
 > Avvertenza: strumento di automazione senza garanzia di profitto. Il trading con leva comporta un rischio elevato di perdere denaro; i risultati passati o simulati non garantiscono quelli futuri.

@@ -49,11 +49,11 @@ async function setupApi(request, env, url) {
   }
   if (path === "/auth-url" && request.method === "POST") {
     if (!cfg.clientId || !cfg.clientSecret) return json({ error: "inserisci prima Client ID e Secret" }, 400);
-    const state = rnd();
-    await env.REPORTS.put("oauth:" + state, "1", { expirationTtl: 1800 });
+    const state = rnd(), scope = body.scope === "accounts" ? "accounts" : "trading";
+    await env.REPORTS.put("oauth:" + state, scope, { expirationTtl: 1800 });
     await env.REPORTS.put("oauth:pending", "1", { expirationTtl: 1800 });
     const u = new URL("https://openapi.ctrader.com/apps/auth");
-    u.search = new URLSearchParams({ client_id: cfg.clientId, redirect_uri: redirectUri(url), scope: "trading", state });
+    u.search = new URLSearchParams({ client_id: cfg.clientId, redirect_uri: redirectUri(url), scope, state });
     return json({ url: u.toString() });
   }
   if (path === "/account" && request.method === "POST") {
@@ -71,7 +71,12 @@ async function setupApi(request, env, url) {
     if (!r || !r.ok) return json({ error: "token del bot non valido" }, 400);
     const msgs = (r.result || []).map(u => u.message || u.edited_message).filter(m => m && m.chat && m.chat.type === "private");
     const m = msgs[msgs.length - 1];
-    if (!m) return json({ error: "nessun messaggio trovato: apri il tuo bot su Telegram, premi Avvia (o scrivi /start) e riprova" }, 400);
+    if (!m) {
+      const me = await fetch(`https://api.telegram.org/bot${cfg.tgToken}/getMe`).then(x => x.json()).catch(() => null);
+      const wh = await fetch(`https://api.telegram.org/bot${cfg.tgToken}/getWebhookInfo`).then(x => x.json()).catch(() => null);
+      const bot = me && me.result ? "@" + me.result.username : "il tuo bot";
+      return json({ error: `nessun messaggio trovato per ${bot}: apri proprio quel bot su Telegram, scrivi /start e riprova`, bot, updates: (r.result || []).length, webhook: !!(wh && wh.result && wh.result.url) }, 400);
+    }
     cfg.tgChat = m.chat.id;
     await putJ(env, "cfg", cfg);
     await telegram(cfg, "collegamento riuscito. Da ora ricevi qui le notifiche delle operazioni.");
@@ -99,6 +104,7 @@ async function oauthCallback(env, url) {
   const cfg = await getJ(env, "cfg", {});
   try {
     const tok = await exchangeCode(cfg, code, redirectUri(url));
+    tok.scope = okState === "accounts" ? "accounts" : "trading";
     await putJ(env, "ct:tok", tok);
     const accts = await listAccounts(cfg, tok.access);
     await putJ(env, "ct:accts", accts);
@@ -107,7 +113,7 @@ async function oauthCallback(env, url) {
       const demo = accts.find(a => !a.isLive);
       if (demo) await putJ(env, "ct:acct", demo); else await env.REPORTS.delete("ct:acct");
     }
-    return back(`autorizzazione riuscita: ${accts.length} ${accts.length === 1 ? "conto trovato" : "conti trovati"}`, true);
+    return back(`autorizzazione${tok.scope === "accounts" ? " in sola lettura" : ""} riuscita: ${accts.length} ${accts.length === 1 ? "conto trovato" : "conti trovati"}`, true);
   } catch (e) { return back("autorizzazione non riuscita: " + e.message, false); }
 }
 

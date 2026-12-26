@@ -63,7 +63,7 @@ export async function validToken(env, cfg) {
   let tok = await getJ(env, "ct:tok");
   if (!tok) throw new Error("cTrader non autorizzato: apri la pagina di configurazione");
   if (tok.refresh && tok.exp - Date.now() < 7 * 86400e3) {
-    try { tok = await refreshToken(cfg, tok); await putJ(env, "ct:tok", tok); }
+    try { const scope = tok.scope; tok = await refreshToken(cfg, tok); tok.scope = scope; await putJ(env, "ct:tok", tok); }
     catch (e) { if (tok.exp < Date.now()) throw new Error("autorizzazione cTrader scaduta: autorizza di nuovo dalla pagina di configurazione"); }
   }
   return tok;
@@ -300,7 +300,8 @@ export async function tick(env, opts = {}) {
 
     // ----- trading consentito?
     let why = "";
-    if (cfg.enabled === false) why = "trading disattivato dalla pagina di configurazione";
+    if (tok.scope === "accounts") why = "collegamento in sola lettura: il trading partirà dopo l'approvazione dell'app su cTrader";
+    else if (cfg.enabled === false) why = "trading disattivato dalla pagina di configurazione";
     else if (acct.isLive && !cfg.allowLive) why = "conto reale: abilita il trading sul conto reale dalla configurazione quando sei pronto";
     else if (equity < SET.minEquity) why = `capitale sotto ${SET.minEquity} ${currency}: il motore non opera più`;
     else if (st.paused) why = st.pauseReason;
